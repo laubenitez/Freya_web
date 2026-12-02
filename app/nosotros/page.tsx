@@ -524,9 +524,6 @@ export default function NosotrosPage() {
                 </span>
               ))}
             </h1>
-            <p className="fr-sub fr-fade" style={{ animationDelay: "4.3s" }}>
-              Diosa de la belleza. Reina de su propio tablero.
-            </p>
           </div>
           <div className="fr-scroll fr-fade" style={{ animationDelay: "5s" }} aria-hidden="true">
             <span>Desliza</span>

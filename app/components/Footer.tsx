@@ -28,27 +28,31 @@ const EXPLORE_LINKS = [
 export default function Footer() {
   const pathname = usePathname();
   const waveBg = pathname === "/productos" ? "bg-[#faf6f1]" : "bg-[#f5efe6]";
+  // En la sección "Nosotros" el footer va sin onda
+  const showWave = pathname !== "/nosotros";
 
   return (
     <footer className="relative mt-auto bg-white text-ink">
       <style>{FOOTER_FONT_CSS}</style>
 
       {/* División superior: onda blanca sobre el color exacto de cada página */}
-      <div
-        aria-hidden="true"
-        className={`w-full overflow-hidden leading-none ${waveBg} pointer-events-none`}
-      >
-        <svg
-          viewBox="0 0 1440 120"
-          preserveAspectRatio="none"
-          className="block w-full h-16 sm:h-24 md:h-28"
+      {showWave && (
+        <div
+          aria-hidden="true"
+          className={`w-full overflow-hidden leading-none ${waveBg} pointer-events-none`}
         >
-          <path
-            d="M0,76 C360,18 1080,118 1440,42 L1440,120 L0,120 Z"
-            fill="#ffffff"
-          />
-        </svg>
-      </div>
+          <svg
+            viewBox="0 0 1440 120"
+            preserveAspectRatio="none"
+            className="block w-full h-16 sm:h-24 md:h-28"
+          >
+            <path
+              d="M0,76 C360,18 1080,118 1440,42 L1440,120 L0,120 Z"
+              fill="#ffffff"
+            />
+          </svg>
+        </div>
+      )}
 
       {/* Contenido del footer en blanco */}
       <div className="px-6 md:px-12 pt-6 pb-8 bg-white">

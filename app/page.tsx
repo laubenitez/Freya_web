@@ -85,17 +85,6 @@ const MOTION_CSS = `
   transform-origin: 50% 100%;
   will-change: transform, opacity;
 }
-.sheet-rise {
-  border-top-left-radius: 2.25rem;
-  border-top-right-radius: 2.25rem;
-  box-shadow: 0 -28px 60px -28px rgba(92, 19, 34, 0.28);
-}
-@media (min-width: 768px) {
-  .sheet-rise {
-    border-top-left-radius: 4rem;
-    border-top-right-radius: 4rem;
-  }
-}
 
 /* ---- Elementos que se mueven alrededor de la modelo ---- */
 .accent {
@@ -275,7 +264,6 @@ function FloatingAccents({ layer }: { layer: "back" | "front" }) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
       >
-        {/* Anillos orbitales con puntos que giran lentamente */}
         <div
           className="accent accent-orbit inset-[2%] rounded-full border border-dashed border-[#9e1b24]/30"
           style={{ "--dur": "52s" } as CSSProperties}
@@ -294,7 +282,6 @@ function FloatingAccents({ layer }: { layer: "back" | "front" }) {
           <span className="absolute -bottom-1 right-[24%] h-2.5 w-2.5 rounded-full bg-[#f3b8bd]" />
         </div>
 
-        {/* Halo que respira */}
         <div
           className="accent accent-pulse inset-x-[14%] top-[18%] h-[55%] rounded-full blur-2xl"
           style={
@@ -306,7 +293,6 @@ function FloatingAccents({ layer }: { layer: "back" | "front" }) {
           }
         />
 
-        {/* Orbe flotante detrás de la modelo */}
         {ORBS.slice(0, 1).map((o, i) => (
           <span
             key={i}
@@ -335,7 +321,6 @@ function FloatingAccents({ layer }: { layer: "back" | "front" }) {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-20 overflow-visible"
     >
-      {/* Pétalos que caen y se mecen */}
       {PETALS.map((p, i) => (
         <span
           key={`petal-${i}`}
@@ -357,7 +342,6 @@ function FloatingAccents({ layer }: { layer: "back" | "front" }) {
         />
       ))}
 
-      {/* Destellos que titilan */}
       {SPARKLES.map((s, i) => (
         <span
           key={`sparkle-${i}`}
@@ -375,7 +359,6 @@ function FloatingAccents({ layer }: { layer: "back" | "front" }) {
         </span>
       ))}
 
-      {/* Orbes brillantes que flotan al frente */}
       {ORBS.slice(1).map((o, i) => (
         <span
           key={`orb-${i}`}
@@ -466,26 +449,34 @@ export default function HomePage() {
     };
   }, []);
 
+  const downloadPageUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/descargar-app`
+      : "/descargar-app";
+
+  const qrImageSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&color=5c1322&bgcolor=ffffff&data=${encodeURIComponent(
+    downloadPageUrl
+  )}`;
+
   return (
     <div className="w-full overflow-x-clip">
       <style>{MOTION_CSS}</style>
 
-      {/* Hero principal: ancho completo en blanco para que no se asome nada detrás */}
+      {/* Hero principal: modelo y showcase pegados en la misma base + degradado en la división */}
       <section
         ref={heroRef}
-        className="hero-stage relative z-10 w-full bg-white pb-16 md:pb-28"
+        className="hero-stage relative z-10 w-full bg-white pb-0"
       >
-        <div className="hero-content max-w-7xl mx-auto px-6 md:px-12 pt-0">
-          <div className="pt-20 md:pt-28 pb-2 text-center">
+        <div className="hero-content relative z-10 max-w-7xl mx-auto px-6 md:px-12 pt-0">
+          <div className="pt-20 md:pt-28 pb-4 text-center">
             <h1 className="text-5xl sm:text-7xl font-medium tracking-tight leading-[1.08]">
               El color de ser{" "}
               <em className="font-display-safe italic text-rouge">tú.</em>
             </h1>
           </div>
 
-          <div className="-mt-12 md:-mt-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-            <div className="lg:col-span-6 relative flex justify-center items-end">
-              {/* Capa trasera: anillos orbitales, halo y orbe */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end translate-y-4 md:translate-y-7">
+            <div className="lg:col-span-6 h-full relative flex flex-col justify-end items-center">
               <FloatingAccents layer="back" />
 
               <div
@@ -505,19 +496,28 @@ export default function HomePage() {
                 className="relative z-10 w-full max-w-[540px] h-auto object-contain object-bottom select-none block"
               />
 
-              {/* Capa frontal: pétalos, destellos y orbes */}
               <FloatingAccents layer="front" />
             </div>
 
-            <div className="lg:col-span-6 flex flex-col justify-end pb-0">
+            <div className="lg:col-span-6 h-full flex flex-col justify-end [&>*]:mb-0 [&>*]:pb-0">
               <DualMakeupShowcase />
             </div>
           </div>
         </div>
+
+        {/* Degradado sobre la división blanco -> #f5efe6 */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 -bottom-28 md:-bottom-40 z-30 h-56 md:h-80"
+          style={{
+            background:
+              "linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.82) 30%, rgba(247,241,233,0.96) 60%, #f5efe6 100%)",
+          }}
+        />
       </section>
 
-      {/* Sección narrativa: sube y se superpone al hero como una cortina */}
-      <div className="sheet-rise relative z-20 -mt-12 md:-mt-20 w-full bg-[#f5efe6]">
+      {/* Sección narrativa + Juego Solitario en #f5efe6 */}
+      <div className="relative z-20 w-full bg-[#f5efe6]">
         <RosePaletteScrolly>
           {/* Paso 1: Filosofía */}
           <section className="min-h-screen max-w-7xl mx-auto px-6 md:px-12 flex items-center py-20">
@@ -640,6 +640,114 @@ export default function HomePage() {
             </div>
           </section>
         </RosePaletteScrolly>
+
+        {/* Sección del juego Solitario + QR para descargar el APK */}
+        <section
+          id="juego-solitario"
+          className="max-w-7xl mx-auto px-6 md:px-12 pb-28 pt-8 border-t border-ink/10"
+        >
+          <div className="rounded-3xl bg-white border border-ink/10 p-8 md:p-14 shadow-sm">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              <div className="lg:col-span-7 space-y-5">
+                <Reveal>
+                  <p className="text-xs uppercase tracking-[0.16em] text-rouge">
+                    04 · App Móvil &amp; Juego Solitario
+                  </p>
+                </Reveal>
+                <Reveal delay={100}>
+                  <h2 className="font-display-safe overflow-visible text-4xl sm:text-6xl font-medium tracking-tight leading-[1.05]">
+                    Juega al <ScriptWord>Solitario</ScriptWord> en tu móvil
+                  </h2>
+                </Reveal>
+                <Reveal delay={200}>
+                  <p className="text-sm sm:text-base text-muted leading-relaxed max-w-2xl">
+                    Descarga la aplicación móvil para Android y disfruta el
+                    clásico <strong>Solitario</strong> con una baraja inspirada en
+                    la estética de la página y sincronizada vía API con los datos
+                    del catálogo.
+                  </p>
+                </Reveal>
+
+                <Reveal delay={280}>
+                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <div className="rounded-xl border border-[#9e1b24]/25 bg-[#f5efe6] px-4 py-3 text-xs">
+                      <span className="font-semibold text-rouge block">
+                        ♥ Solitario Clásico
+                      </span>
+                      <span className="text-muted">
+                        Baraja temática en tonos de la marca
+                      </span>
+                    </div>
+                    <div className="rounded-xl border border-[#9e1b24]/25 bg-[#f5efe6] px-4 py-3 text-xs">
+                      <span className="font-semibold text-rouge block">
+                        ♦ Datos por API
+                      </span>
+                      <span className="text-muted">
+                        Información sincronizada desde la web
+                      </span>
+                    </div>
+                    <div className="rounded-xl border border-[#9e1b24]/25 bg-[#f5efe6] px-4 py-3 text-xs">
+                      <span className="font-semibold text-rouge block">
+                        ♠ APK Android
+                      </span>
+                      <span className="text-muted">
+                        Descarga directa desde QR o enlace
+                      </span>
+                    </div>
+                  </div>
+                </Reveal>
+
+                <Reveal delay={360}>
+                  <div className="flex flex-wrap items-center gap-4 pt-3">
+                    <Link
+                      href="/descargar-app"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#9e1b24] text-white px-6 py-3 text-sm hover:bg-[#5c1322] transition-colors"
+                    >
+                      Descargar APK <span aria-hidden="true">↓</span>
+                    </Link>
+                    <span className="text-xs text-muted">
+                      Escanea el QR para ir a la descarga del APK →
+                    </span>
+                  </div>
+                </Reveal>
+              </div>
+
+              <div className="lg:col-span-5 flex justify-center lg:justify-end">
+                <Reveal
+                  direction="left"
+                  delay={200}
+                  className="w-full max-w-xs rounded-2xl bg-[#f5efe6] border border-ink/10 p-6 text-center space-y-4"
+                >
+                  <div className="flex items-center justify-between text-xs uppercase tracking-[0.14em] text-rouge font-medium">
+                    <span>♥ App Móvil</span>
+                    <span>APK v1.0</span>
+                  </div>
+
+                  <div className="mx-auto w-52 h-52 rounded-2xl bg-white p-3 shadow-inner flex items-center justify-center border border-ink/10">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={qrImageSrc}
+                      alt="Código QR para descargar la app móvil con el juego Solitario"
+                      width={200}
+                      height={200}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-ink">
+                      Escanea para descargar
+                    </p>
+                    <p className="text-xs text-muted leading-relaxed">
+                      Abre la descarga del APK para jugar Solitario en tu
+                      teléfono.
+                    </p>
+                  </div>
+                </Reveal>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );

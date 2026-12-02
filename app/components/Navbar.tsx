@@ -38,8 +38,6 @@ export default function Navbar() {
   const closeMenu = () => setOpen(false);
   const toggleMenu = () => setOpen((prev) => !prev);
 
-  const isHome = pathname === "/";
-
   const pillClass = (href: string) => {
     const active = pathname === href;
     return `rounded-full px-4 py-1.5 text-sm tracking-wide transition-all duration-300 ${
@@ -50,20 +48,10 @@ export default function Navbar() {
   };
 
   return (
-    <header
-      className={`relative z-50 px-4 pt-4 md:px-8 ${
-        isHome ? "bg-white" : "bg-transparent"
-      }`}
-    >
+    <header className="absolute inset-x-0 top-0 z-50 bg-transparent px-4 pt-4 md:px-8">
       <style>{BRAND_FONT_CSS}</style>
 
-      <div
-        className={`mx-auto w-full max-w-7xl rounded-[1.75rem] border border-ink/10 transition-colors duration-300 ${
-          isHome
-            ? "bg-white shadow-none"
-            : "bg-bone/80 backdrop-blur-xl shadow-[0_8px_30px_-18px_rgba(92,19,34,0.3)]"
-        }`}
-      >
+      <div className="mx-auto w-full max-w-7xl rounded-[1.75rem] border border-ink/10 bg-white">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center px-3 py-1 md:px-5 md:py-1.5">
           {/* Izquierda: links (escritorio) / botón menú (móvil) */}
           <nav

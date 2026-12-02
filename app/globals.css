@@ -20,7 +20,4 @@
     color: var(--color-ink);
   }
 
-  body[data-home="true"] {
-    background-color: #ffffff;
-  }
 }

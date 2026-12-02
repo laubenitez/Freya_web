@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import Image from "next/image";
 import type { Product } from "@/app/services/products";
 
@@ -8,9 +15,195 @@ interface PokerDeckGridProps {
   products: Product[];
 }
 
+/* ───────── Texturas (compartidas por cartas y modal) ───────── */
+const paperTexture = {
+  backgroundColor: "#fdfcf9",
+  backgroundImage: `
+    radial-gradient(ellipse at 20% 20%, rgba(255,255,255,0.92), transparent 60%),
+    radial-gradient(ellipse at 80% 90%, rgba(165,125,90,0.045), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(100,70,40,0.01) 0px, transparent 1px, transparent 3px),
+    linear-gradient(135deg, #fffefa 0%, #faf6ef 55%, #ffffff 100%)
+  `,
+};
+
+const velvetTexture = {
+  backgroundImage: `
+    radial-gradient(ellipse at 20% 15%, rgba(196,18,24,0.6), transparent 45%),
+    radial-gradient(ellipse at 80% 85%, rgba(28,0,0,0.7), transparent 50%),
+    radial-gradient(ellipse at 50% 50%, #8a0707 0%, #4a0303 75%)
+  `,
+};
+
+const RANKS = ["A", "K", "Q", "J", "10", "9", "8", "7"];
+const SUITS = ["♥", "♦"];
+
+/* Grano de papel sutil (ruido fractal) para que la carta se sienta impresa */
+const PAPER_NOISE = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.4  0 0 0 0 0.3  0 0 0 0 0.2  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")`;
+
+/* ───────── Carta individual ───────── */
+interface PokerCardProps {
+  product: Product;
+  rank: string;
+  suit: string;
+  active: boolean;
+  onOpen: (product: Product) => void;
+}
+
+function PokerCard({ product, rank, suit, active, onOpen }: PokerCardProps) {
+  const frameRef = useRef<HTMLDivElement>(null);
+
+  const handleMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const el = frameRef.current;
+    if (!el || !active || e.pointerType === "touch") return;
+    const rect = el.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    el.style.transform = `rotateX(${(0.5 - y) * 9}deg) rotateY(${(x - 0.5) * 11}deg)`;
+    el.style.setProperty("--mx", `${x * 100}%`);
+    el.style.setProperty("--my", `${y * 100}%`);
+  };
+
+  const handleLeave = () => {
+    const el = frameRef.current;
+    if (!el) return;
+    el.style.transform = "rotateX(0deg) rotateY(0deg)";
+    el.style.setProperty("--mx", "50%");
+    el.style.setProperty("--my", "50%");
+  };
+
+  return (
+    <div
+      ref={frameRef}
+      onPointerMove={handleMove}
+      onPointerLeave={handleLeave}
+      className="group/card relative h-full w-full rounded-[1.4rem] overflow-hidden p-[11px] text-left transition-transform duration-300 ease-out [transform-style:preserve-3d]"
+      style={{
+        ...velvetTexture,
+        boxShadow: active
+          ? "0 34px 60px -14px rgba(45,0,0,0.55), 0 14px 26px rgba(45,0,0,0.3), inset 0 1px 2px rgba(255,255,255,0.14)"
+          : "0 16px 32px rgba(45,0,0,0.3), inset 0 1px 2px rgba(255,255,255,0.12)",
+      }}
+    >
+      {/* Textura exterior de terciopelo */}
+      <div className="absolute inset-0 opacity-50 pointer-events-none">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(255,255,255,0.13),transparent_50%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(130deg,transparent_30%,rgba(0,0,0,0.18)_50%,transparent_75%)]" />
+      </div>
+
+      {/* Cinta decorativa */}
+      <div className="absolute -left-12 bottom-12 w-48 h-5 rotate-[-35deg] bg-gradient-to-b from-[#d10f0f] via-[#8a0707] to-[#4a0303] shadow-lg opacity-90 pointer-events-none z-0" />
+
+      {/* Papel de la carta */}
+      <div
+        className="relative z-10 h-full w-full rounded-[1.05rem] overflow-hidden border border-[#dfd2c2]/85 flex flex-col items-center justify-center px-6 py-12"
+        style={{
+          ...paperTexture,
+          boxShadow:
+            "0 5px 15px rgba(25,0,5,0.22), inset 0 0 18px rgba(130,85,48,0.035)",
+        }}
+      >
+        {/* Marco interior fino */}
+        <div className="absolute inset-[7px] rounded-[0.85rem] border border-[#b8957c]/30 pointer-events-none" />
+        {/* Segundo filete, más fino, para dar efecto de impresión */}
+        <div className="absolute inset-[11px] rounded-[0.7rem] border border-[#b8957c]/15 pointer-events-none" />
+
+        {/* Grano de papel */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 opacity-[0.08] mix-blend-multiply"
+          style={{ backgroundImage: PAPER_NOISE }}
+        />
+
+        {/* Esquina superior izquierda */}
+        <div className="absolute left-4 top-3.5 z-20 flex flex-col items-center leading-none text-[#8a0707]">
+          <span className="font-serif text-xl font-bold">{rank}</span>
+          <span className="text-lg mt-0.5">{suit}</span>
+        </div>
+
+        {/* Esquina inferior derecha invertida */}
+        <div className="absolute right-4 bottom-3.5 z-20 flex flex-col items-center leading-none text-[#8a0707] rotate-180">
+          <span className="font-serif text-xl font-bold">{rank}</span>
+          <span className="text-lg mt-0.5">{suit}</span>
+        </div>
+
+        {/* Contenido central: solo el producto y su acción */}
+        <div className="relative z-20 flex w-full flex-col items-center">
+          <div className="flex h-44 w-44 sm:h-52 sm:w-52 items-center justify-center">
+            <Image
+              src={product.thumbnail ?? ""}
+              alt={product.title}
+              width={260}
+              height={260}
+              unoptimized
+              draggable={false}
+              className="h-full w-full object-contain drop-shadow-[0_14px_16px_rgba(92,19,34,0.26)] transition-transform duration-700 ease-out group-hover/card:scale-110"
+            />
+          </div>
+
+          <button
+            type="button"
+            tabIndex={active ? 0 : -1}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen(product);
+            }}
+            aria-label={`Ver detalles de ${product.title}`}
+            className={`btn-pop mt-6 rounded-full bg-[#a3122a] px-7 py-2.5 text-[11px] uppercase tracking-[0.2em] font-medium text-[#faf6f1] shadow-[0_8px_18px_-6px_rgba(163,18,42,0.55)] transition-all duration-300 hover:bg-[#2a0710] hover:-translate-y-0.5 hover:shadow-[0_12px_22px_-8px_rgba(42,7,16,0.7)] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c18a70] cursor-pointer ${
+              active
+                ? "opacity-100 translate-y-0"
+                : "opacity-0 translate-y-2 pointer-events-none"
+            }`}
+          >
+            Ver detalles
+          </button>
+        </div>
+
+        {/* Brillo holográfico que sigue al cursor */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-30 opacity-0 transition-opacity duration-300 group-hover/card:opacity-100 mix-blend-soft-light"
+          style={{
+            background:
+              "radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.75), transparent 45%)",
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ───────── Carrusel + modal ───────── */
 export default function PokerDeckGrid({ products }: PokerDeckGridProps) {
   const [selected, setSelected] = useState<Product | null>(null);
   const [liked, setLiked] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [edgeDir, setEdgeDir] = useState<-1 | 0 | 1>(0);
+  const edgeSpeed = useRef(0);
+
+  const startX = useRef<number | null>(null);
+  const dragged = useRef(false);
+
+  const total = products.length;
+
+  const go = useCallback(
+    (target: number) => {
+      if (total === 0) return;
+      setIndex(Math.min(total - 1, Math.max(0, target)));
+    },
+    [total]
+  );
+
+  /* Al mantener el mouse hacia un lado, el carrusel avanza solo (más cerca del borde = más rápido) */
+  useEffect(() => {
+    if (edgeDir === 0 || selected || total === 0) return;
+    let timer = 0;
+    const tick = () => {
+      setIndex((prev) => Math.min(total - 1, Math.max(0, prev + edgeDir)));
+      timer = window.setTimeout(tick, 950 - edgeSpeed.current * 480);
+    };
+    timer = window.setTimeout(tick, 120);
+    return () => window.clearTimeout(timer);
+  }, [edgeDir, selected, total]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -40,110 +233,140 @@ export default function PokerDeckGrid({ products }: PokerDeckGridProps) {
     setLiked(false);
   };
 
-  const paperTexture = {
-    backgroundColor: "#fdfcf9",
-    backgroundImage: `
-      radial-gradient(ellipse at 20% 20%, rgba(255,255,255,0.92), transparent 60%),
-      radial-gradient(ellipse at 80% 90%, rgba(165,125,90,0.045), transparent 60%),
-      repeating-linear-gradient(0deg, rgba(100,70,40,0.01) 0px, transparent 1px, transparent 3px),
-      linear-gradient(135deg, #fffefa 0%, #faf6ef 55%, #ffffff 100%)
-    `,
+  /* Arrastre / swipe */
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    startX.current = e.clientX;
+    dragged.current = false;
   };
 
-  const velvetTexture = {
-    backgroundImage: `
-      radial-gradient(ellipse at 20% 15%, rgba(145,35,52,0.55), transparent 45%),
-      radial-gradient(ellipse at 80% 85%, rgba(20,0,5,0.65), transparent 50%),
-      radial-gradient(ellipse at 50% 50%, #60101f 0%, #350710 75%)
-    `,
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (startX.current === null) return;
+    const dx = e.clientX - startX.current;
+    startX.current = null;
+    if (Math.abs(dx) > 40) {
+      dragged.current = true;
+      go(index + (dx < 0 ? 1 : -1));
+    }
   };
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || selected) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const f = (e.clientX - rect.left) / rect.width;
+    if (f > 0.68) {
+      edgeSpeed.current = Math.min(1, (f - 0.68) / 0.32);
+      setEdgeDir(1);
+    } else if (f < 0.32) {
+      edgeSpeed.current = Math.min(1, (0.32 - f) / 0.32);
+      setEdgeDir(-1);
+    } else {
+      setEdgeDir(0);
+    }
+  };
+
+  const onStageKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (selected) return;
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      go(index + 1);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      go(index - 1);
+    }
+  };
+
+  if (total === 0) {
+    return (
+      <p className="py-16 text-center text-sm text-[#927b6c]">
+        Pronto tendremos nuevas cartas para ti.
+      </p>
+    );
+  }
+
+  const current = products[index];
 
   return (
     <>
-      {/* MAZO DE CARTAS REALISTAS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-7">
-        {products.map((product) => {
-          return (
-            <button
-              key={product.id}
-              type="button"
-              onClick={() => openProduct(product)}
-              aria-label={`Ver ${product.title}`}
-              className="group relative w-full aspect-[2.5/3.6] rounded-[1.4rem] overflow-hidden p-[11px] text-left cursor-pointer transition-all duration-500 hover:-translate-y-3 hover:rotate-[0.8deg] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c18a70]"
-              style={{
-                ...velvetTexture,
-                boxShadow:
-                  "0 15px 35px rgba(35,0,8,0.25), inset 0 1px 2px rgba(255,255,255,0.12)",
-              }}
-            >
-              {/* Textura exterior de terciopelo */}
-              <div className="absolute inset-0 opacity-50 pointer-events-none">
-                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(255,255,255,0.13),transparent_50%)]" />
-                <div className="absolute inset-0 bg-[linear-gradient(130deg,transparent_30%,rgba(0,0,0,0.18)_50%,transparent_75%)]" />
-              </div>
+      {/* CARRUSEL DE CARTAS REALISTAS */}
+      <div className="relative">
+        <div
+          role="region"
+          aria-roledescription="carrusel"
+          aria-label="Mazo de productos"
+          tabIndex={0}
+          onKeyDown={onStageKeyDown}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => {
+            startX.current = null;
+          }}
+          onPointerLeave={() => {
+            startX.current = null;
+            setEdgeDir(0);
+          }}
+          className="relative mx-auto h-[590px] sm:h-[740px] w-full overflow-visible select-none touch-pan-y focus:outline-none [--radius:900px] [--angle:15deg] sm:[--radius:1150px] sm:[--angle:11.5deg] lg:[--radius:1250px] lg:[--angle:11deg]"
+        >
+          {/* Resplandor ambiental detrás de la carta activa */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#9e1b24]/10 blur-3xl"
+          />
 
-              {/* Cinta decorativa */}
-              <div className="absolute -left-12 bottom-12 w-48 h-5 rotate-[-35deg] bg-gradient-to-b from-[#c8102e] via-[#9b111e] to-[#580814] shadow-lg opacity-90 pointer-events-none z-0" />
+          {products.map((product, i) => {
+            const d = i - index;
+            const ad = Math.abs(d);
+            const clamped = Math.max(-5, Math.min(5, d));
+            const isActive = d === 0;
 
-              {/* Papel de la carta */}
+            return (
               <div
-                className="relative z-10 h-full w-full rounded-[1.05rem] overflow-hidden border border-[#dfd2c2]/85 flex flex-col justify-between p-4"
+                key={product.id}
+                role="group"
+                aria-roledescription="diapositiva"
+                aria-label={`${i + 1} de ${total}`}
+                aria-hidden={ad > 3}
+                onClick={() => {
+                  if (dragged.current) return;
+                  if (!isActive) go(i);
+                }}
+                className={`absolute left-1/2 top-[70px] sm:top-[60px] aspect-[2.5/3.6] w-[250px] sm:w-[300px] transition-transform duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-150 ${
+                  isActive ? "cursor-default" : "cursor-pointer"
+                }`}
                 style={{
-                  ...paperTexture,
-                  boxShadow:
-                    "0 5px 15px rgba(25,0,5,0.22), inset 0 0 18px rgba(130,85,48,0.035)",
+                  /* El punto de giro queda muy por debajo de la carta: al rotar, las cartas recorren un arco */
+                  transformOrigin: "50% var(--radius)",
+                  transform: `translateX(-50%) rotate(calc(var(--angle) * ${clamped}))`,
+                  zIndex: 30 - ad,
+                  pointerEvents: ad > 3 ? "none" : "auto",
                 }}
               >
-                {/* Marco interior fino */}
-                <div className="absolute inset-[7px] rounded-[0.85rem] border border-[#b8957c]/30 pointer-events-none" />
-
-                {/* Esquina superior izquierda */}
-                <div className="relative z-20 flex flex-col items-start leading-none text-[#8e1d2b]">
-                  <span className="font-serif text-2xl font-bold">A</span>
-                  <span className="text-xl -mt-0.5">♥</span>
-                </div>
-
-                {/* Contenido central */}
-                <div className="relative z-20 flex flex-col items-center justify-center px-2">
-                  {/* Imagen del producto con Image y tamaño fijo */}
-                  <div className="w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center">
-                    <Image
-                      src={product.thumbnail ?? ""}
-                      alt={product.title}
-                      width={160}
-                      height={160}
-                      unoptimized
-                      className="w-32 h-32 sm:w-36 sm:h-36 object-contain transition-transform duration-700 ease-out group-hover:scale-110"
-                    />
-                  </div>
-
-                  {/* Nombre del producto */}
-                  <h3 className="font-serif text-lg text-center leading-tight text-[#50151b] mt-2 line-clamp-2">
-                    {product.title}
-                  </h3>
-
-                  {/* Separador */}
-                  <div className="flex items-center gap-2 my-2.5">
-                    <span className="w-7 h-px bg-[#b38a70]" />
-                    <span className="text-[#9e1b24] text-xs">♥</span>
-                    <span className="w-7 h-px bg-[#b38a70]" />
-                  </div>
-
-                  {/* Precio */}
-                  <span className="font-serif text-xl text-[#8e1d2b]">
-                    ${product.price.toFixed(2)}
-                  </span>
-                </div>
-
-                {/* Esquina inferior derecha invertida */}
-                <div className="relative z-20 flex flex-col items-end leading-none text-[#8e1d2b] rotate-180 self-end">
-                  <span className="font-serif text-2xl font-bold">A</span>
-                  <span className="text-xl -mt-0.5">♥</span>
+                <div
+                  className="h-full w-full [perspective:900px] transition-[transform,filter,opacity] duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-150"
+                  style={{
+                    transform: `translateY(${isActive ? -18 : 0}px) scale(${isActive ? 1.07 : 1})`,
+                    opacity: ad <= 2 ? 1 : ad === 3 ? 0.55 : 0,
+                    filter: isActive
+                      ? "none"
+                      : `brightness(${Math.max(0.55, 1 - ad * 0.09)}) saturate(0.85)`,
+                  }}
+                >
+                  <PokerCard
+                    product={product}
+                    rank={RANKS[i % RANKS.length]}
+                    suit={SUITS[i % SUITS.length]}
+                    active={isActive}
+                    onOpen={openProduct}
+                  />
                 </div>
               </div>
-            </button>
-          );
-        })}
+            );
+          })}
+        </div>
+
+        <p className="sr-only" aria-live="polite">
+          Producto {index + 1} de {total}: {current.title}
+        </p>
       </div>
 
       {/* MODAL ESTILO INSTAGRAM */}

@@ -476,7 +476,7 @@ export default function HomePage() {
         className="hero-stage relative z-10 w-full bg-white pb-16 md:pb-28"
       >
         <div className="hero-content max-w-7xl mx-auto px-6 md:px-12 pt-0">
-          <div className="pt-10 md:pt-14 pb-2 text-center">
+          <div className="pt-20 md:pt-28 pb-2 text-center">
             <h1 className="text-5xl sm:text-7xl font-medium tracking-tight leading-[1.08]">
               El color de ser{" "}
               <em className="font-display-safe italic text-rouge">tú.</em>

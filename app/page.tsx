@@ -18,6 +18,8 @@ const RosePaletteScrolly = dynamic(
   { ssr: false }
 );
 
+const APK_DOWNLOAD_URL = "https://freya-ten-coral.vercel.app/downloads/freya.apk";
+
 /* ---------- Tipografías ---------- */
 const fontDisplay = Cormorant_Garamond({
   subsets: ["latin"],
@@ -449,13 +451,8 @@ export default function HomePage() {
     };
   }, []);
 
-  const downloadPageUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/descargar-app`
-      : "/descargar-app";
-
   const qrImageSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&color=5c1322&bgcolor=ffffff&data=${encodeURIComponent(
-    downloadPageUrl
+    APK_DOWNLOAD_URL
   )}`;
 
   return (
@@ -493,7 +490,7 @@ export default function HomePage() {
                 width={540}
                 height={680}
                 priority
-                className="relative z-10 w-full max-w-[540px] h-auto object-contain object-bottom select-none block"
+                className="relative z-10 w-auto max-w-[540px] h-auto object-contain object-bottom select-none block"
               />
 
               <FloatingAccents layer="front" />
@@ -699,14 +696,15 @@ export default function HomePage() {
 
                 <Reveal delay={360}>
                   <div className="flex flex-wrap items-center gap-4 pt-3">
-                    <Link
-                      href="/descargar-app"
+                    <a
+                      href={APK_DOWNLOAD_URL}
+                      download="freya.apk"
                       className="inline-flex items-center gap-2 rounded-full bg-[#9e1b24] text-white px-6 py-3 text-sm hover:bg-[#5c1322] transition-colors"
                     >
                       Descargar APK <span aria-hidden="true">↓</span>
-                    </Link>
+                    </a>
                     <span className="text-xs text-muted">
-                      Escanea el QR para ir a la descarga del APK →
+                      Escanea el QR para descargar el APK en tu móvil →
                     </span>
                   </div>
                 </Reveal>
@@ -727,7 +725,7 @@ export default function HomePage() {
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={qrImageSrc}
-                      alt="Código QR para descargar la app móvil con el juego Solitario"
+                      alt="Código QR para descargar el APK de Freya"
                       width={200}
                       height={200}
                       className="w-full h-full object-contain"
@@ -739,8 +737,8 @@ export default function HomePage() {
                       Escanea para descargar
                     </p>
                     <p className="text-xs text-muted leading-relaxed">
-                      Abre la descarga del APK para jugar Solitario en tu
-                      teléfono.
+                      Descarga directamente el APK de Freya e instálalo en tu
+                      Android.
                     </p>
                   </div>
                 </Reveal>

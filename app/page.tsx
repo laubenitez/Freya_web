@@ -3,7 +3,7 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { Cormorant_Garamond, Ms_Madi } from "next/font/google";
+import { Cormorant_Garamond, Grand_Hotel } from "next/font/google";
 import {
   useEffect,
   useRef,
@@ -28,7 +28,7 @@ const fontDisplay = Cormorant_Garamond({
   display: "swap",
 });
 
-const fontScript = Ms_Madi({
+const fontTitle = Grand_Hotel({
   subsets: ["latin"],
   weight: "400",
   display: "swap",
@@ -36,14 +36,17 @@ const fontScript = Ms_Madi({
 
 /* ---------- Estilos de animación y respaldo de fuentes ---------- */
 const MOTION_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Ms+Madi&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Grand+Hotel&display=swap');
 
 .font-display-safe {
   font-family: ${fontDisplay.style.fontFamily}, 'Cormorant Garamond', Georgia, serif;
 }
 
-.font-script-safe {
-  font-family: ${fontScript.style.fontFamily}, 'Ms Madi', cursive;
+.font-title {
+  font-family: ${fontTitle.style.fontFamily}, 'Grand Hotel', cursive;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: normal;
 }
 
 .reveal {
@@ -60,8 +63,8 @@ const MOTION_CSS = `
 
 .script-word {
   display: inline-block;
-  font-size: 1.35em;
-  line-height: 0.88;
+  font-size: 1.2em;
+  line-height: 0.95;
   padding: 0 0.12em;
   font-weight: 400;
   font-style: normal;
@@ -83,7 +86,7 @@ const MOTION_CSS = `
 .hero-content {
   transform: translate3d(0, calc(var(--hero-p) * -56px), 0)
     scale(calc(1 - var(--hero-p) * 0.04));
-  opacity: calc(1 - var(--hero-p) * 0.55);
+  opacity: calc(1 - var(--hero-p) * 0.2);
   transform-origin: 50% 100%;
   will-change: transform, opacity;
 }
@@ -137,7 +140,22 @@ const MOTION_CSS = `
   animation: accent-pulse var(--dur, 6s) ease-in-out var(--delay, 0s) infinite;
 }
 
+/* ---- Hovers de la sección del juego ---- */
+.game-panel { transition: border-color 0.4s ease, box-shadow 0.4s ease; }
+.game-panel:hover { border-color: rgba(158,27,36,0.35); box-shadow: 0 24px 60px rgba(92,19,34,0.12); }
+
+.game-chip { transition: transform 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease; }
+.game-chip span { transition: color 0.3s ease; }
+.game-chip:hover { transform: translateY(-6px) rotate(-2deg); background-color: #9e1b24; box-shadow: 0 12px 24px rgba(92,19,34,0.25); }
+.game-chip:hover span { color: #fff; }
+
+.game-button { transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease; }
+.game-button:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 12px 26px rgba(158,27,36,0.35); }
+.game-arrow { display: inline-block; transition: transform 0.3s ease; }
+.game-button:hover .game-arrow { transform: translateY(4px); }
+
 @media (prefers-reduced-motion: reduce) {
+  .game-chip, .game-button, .game-arrow { transition: none !important; transform: none !important; }
   .reveal, .script-word {
     opacity: 1 !important;
     transform: none !important;
@@ -212,7 +230,7 @@ function ScriptWord({ children }: { children: ReactNode }) {
     <span
       ref={ref}
       style={{ "--rd": "200ms" } as CSSProperties}
-      className={`script-word font-script-safe text-rouge ${
+      className={`script-word font-title text-rouge ${
         visible ? "is-visible" : ""
       }`}
     >
@@ -421,6 +439,196 @@ const FINISHES = [
   },
 ];
 
+/* Tarjeta de póker (As de corazones) con el QR de descarga.
+   Usa las clases .font-title y .font-display-safe definidas en la página. */
+
+const CARD_CSS = `
+.poker-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 5 / 7;
+  margin: 12px auto;
+}
+
+.poker-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+}
+
+/* Cartas traseras (abanico) */
+.poker-back {
+  border: 6px solid #fff;
+  background-color: #7a1722;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(243,184,189,0.22) 0 1px, transparent 1px 11px),
+    repeating-linear-gradient(-45deg, rgba(243,184,189,0.22) 0 1px, transparent 1px 11px);
+  box-shadow: 0 10px 24px rgba(92,19,34,0.18);
+}
+.poker-back-1 { transform: rotate(-9deg) translateX(-10px); background-color: #5c1322; }
+.poker-back-2 { transform: rotate(7deg) translateX(10px); background-color: #9e1b24; }
+
+/* Carta principal */
+.poker-front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  background: linear-gradient(160deg, #ffffff 0%, #fffaf6 55%, #fbeaea 100%);
+  border: 1px solid rgba(92,19,34,0.16);
+  box-shadow: 0 18px 40px rgba(92,19,34,0.22);
+  transform: rotate(-1.5deg);
+}
+.poker-front::before,
+.poker-front::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.poker-front::before {
+  inset: 9px;
+  border: 1.5px solid rgba(158,27,36,0.55);
+  border-radius: 13px;
+}
+.poker-front::after {
+  inset: 13px;
+  border: 1px solid rgba(158,27,36,0.22);
+  border-radius: 10px;
+}
+
+.poker-wrap:hover .poker-front { transform: rotate(0deg) translateY(-8px); box-shadow: 0 28px 52px rgba(92,19,34,0.26); }
+.poker-wrap:hover .poker-back-1 { transform: rotate(-14deg) translateX(-20px); }
+.poker-wrap:hover .poker-back-2 { transform: rotate(12deg) translateX(20px); }
+
+.poker-qr, .poker-title, .poker-index, .poker-caption, .poker-meta { transition: all 0.35s ease; }
+.poker-wrap:hover .poker-qr { transform: scale(1.06); border-color: #9e1b24; box-shadow: 0 12px 26px rgba(92,19,34,0.22); }
+.poker-wrap:hover .poker-title { transform: scale(1.12); }
+.poker-wrap:hover .poker-index-top { transform: scale(1.18) rotate(-8deg); }
+.poker-wrap:hover .poker-index-bottom { transform: rotate(172deg) scale(1.18); }
+.poker-wrap:hover .poker-caption { letter-spacing: 0.24em; color: #9e1b24; }
+.poker-meta { padding: 3px 12px; border-radius: 999px; }
+.poker-meta:hover { background: #9e1b24; color: #fff; }
+
+/* Índices de las esquinas */
+.poker-index {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: #9e1b24;
+  line-height: 1;
+  font-size: 30px;
+  font-weight: 600;
+}
+.poker-index-top { top: 20px; left: 20px; }
+.poker-index-bottom { bottom: 20px; right: 20px; transform: rotate(180deg); }
+
+.poker-title {
+  color: #9e1b24;
+  font-size: 40px;
+  line-height: 1;
+  margin: 0;
+}
+
+.poker-qr {
+  width: 66%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 10px;
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid rgba(158,27,36,0.3);
+  box-shadow: 0 6px 16px rgba(92,19,34,0.1);
+}
+.poker-qr img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+.poker-caption {
+  margin: 0;
+  color: #5c1322;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.poker-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #9e1b24;
+  font-size: 11px;
+}
+
+@media (max-width: 380px) {
+  .poker-index { font-size: 22px; }
+  .poker-index-top { top: 18px; left: 18px; }
+  .poker-index-bottom { bottom: 18px; right: 18px; }
+  .poker-title { font-size: 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poker-card, .poker-qr, .poker-title, .poker-index, .poker-caption, .poker-meta { transition: none; }
+}
+`;
+
+function Heart({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 21.5C5.5 16 2 12.4 2 8.3 2 5.3 4.3 3 7.2 3c1.9 0 3.7 1 4.8 2.7C13.100 4 14.900 3 16.800 3 19.700 3 22 5.300 22 8.300c0 4.100-3.500 7.700-10 13.200z" />
+    </svg>
+  );
+}
+
+function CornerIndex({ position }: { position: "top" | "bottom" }) {
+  return (
+    <span aria-hidden="true" className={`poker-index poker-index-${position} font-display-safe`}>
+      A
+      <Heart size={18} />
+    </span>
+  );
+}
+
+function QrPokerCard({ qrSrc }: { qrSrc: string }) {
+  return (
+    <div className="poker-wrap">
+      <style>{CARD_CSS}</style>
+
+      <div aria-hidden="true" className="poker-card poker-back poker-back-1" />
+      <div aria-hidden="true" className="poker-card poker-back poker-back-2" />
+
+      <div className="poker-card poker-front">
+        <CornerIndex position="top" />
+
+        <p className="poker-title font-title">Freya</p>
+
+        <div className="poker-qr">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={qrSrc}
+            alt="Código QR para descargar el APK de Freya"
+            width={200}
+            height={200}
+          />
+        </div>
+
+        <p className="poker-caption">Escanea y juega</p>
+
+        <div className="poker-meta">
+          <span>APK v1.0 · Android</span>
+        </div>
+
+        <CornerIndex position="bottom" />
+      </div>
+    </div>
+  );
+}
+
 export default function HomePage() {
   const heroRef = useRef<HTMLElement>(null);
 
@@ -466,9 +674,9 @@ export default function HomePage() {
       >
         <div className="hero-content relative z-10 max-w-7xl mx-auto px-6 md:px-12 pt-0">
           <div className="pt-20 md:pt-28 pb-4 text-center">
-            <h1 className="text-5xl sm:text-7xl font-medium tracking-tight leading-[1.08]">
+            <h1 className="font-title text-6xl sm:text-8xl leading-[1.1]">
               El color de ser{" "}
-              <em className="font-display-safe italic text-rouge">tú.</em>
+              <em className="not-italic text-rouge">tú.</em>
             </h1>
           </div>
 
@@ -496,19 +704,24 @@ export default function HomePage() {
               <FloatingAccents layer="front" />
             </div>
 
-            <div className="lg:col-span-6 h-full flex flex-col justify-end [&>*]:mb-0 [&>*]:pb-0">
+            <div className="lg:col-span-6 h-full flex flex-col justify-end lg:-translate-y-24 [&>*]:mb-0 [&>*]:pb-0"
+              style={{
+                maskImage: "linear-gradient(to bottom, #000 calc(100% - 120px), rgba(0,0,0,0.55) calc(100% - 55px), transparent 100%)",
+                WebkitMaskImage: "linear-gradient(to bottom, #000 calc(100% - 120px), rgba(0,0,0,0.55) calc(100% - 55px), transparent 100%)",
+              }}
+            >
               <DualMakeupShowcase />
             </div>
           </div>
         </div>
 
-        {/* Degradado sobre la división blanco -> #f5efe6 */}
+        {/* Fundido suave del hero hacia #f5efe6: termina dentro del hero para que no haya corte */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -bottom-28 md:-bottom-40 z-30 h-56 md:h-80"
+          className="pointer-events-none absolute inset-x-0 -bottom-px z-30 h-28 md:h-40"
           style={{
             background:
-              "linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.82) 30%, rgba(247,241,233,0.96) 60%, #f5efe6 100%)",
+              "linear-gradient(to bottom, rgba(245,239,230,0) 0%, rgba(245,239,230,0.04) 12%, rgba(245,239,230,0.13) 23%, rgba(245,239,230,0.28) 34%, rgba(245,239,230,0.48) 45%, rgba(245,239,230,0.68) 56%, rgba(245,239,230,0.84) 66%, rgba(245,239,230,0.94) 74%, rgba(245,239,230,0.99) 82%, rgba(245,239,230,1) 88%, rgba(245,239,230,1) 100%)",
           }}
         />
       </section>
@@ -643,7 +856,7 @@ export default function HomePage() {
           id="juego-solitario"
           className="max-w-7xl mx-auto px-6 md:px-12 pb-28 pt-8 border-t border-ink/10"
         >
-          <div className="rounded-3xl bg-white border border-ink/10 p-8 md:p-14 shadow-sm">
+          <div className="game-panel rounded-3xl bg-white border border-ink/10 p-8 md:p-14 shadow-sm">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-7 space-y-5">
                 <Reveal>
@@ -667,7 +880,7 @@ export default function HomePage() {
 
                 <Reveal delay={280}>
                   <div className="flex flex-wrap items-center gap-3 pt-2">
-                    <div className="rounded-xl border border-[#9e1b24]/25 bg-[#f5efe6] px-4 py-3 text-xs">
+                    <div className="game-chip rounded-xl border border-[#9e1b24]/25 bg-[#f5efe6] px-4 py-3 text-xs">
                       <span className="font-semibold text-rouge block">
                         ♥ Solitario Clásico
                       </span>
@@ -675,7 +888,7 @@ export default function HomePage() {
                         Baraja temática en tonos de la marca
                       </span>
                     </div>
-                    <div className="rounded-xl border border-[#9e1b24]/25 bg-[#f5efe6] px-4 py-3 text-xs">
+                    <div className="game-chip rounded-xl border border-[#9e1b24]/25 bg-[#f5efe6] px-4 py-3 text-xs">
                       <span className="font-semibold text-rouge block">
                         ♦ Datos por API
                       </span>
@@ -683,7 +896,7 @@ export default function HomePage() {
                         Información sincronizada desde la web
                       </span>
                     </div>
-                    <div className="rounded-xl border border-[#9e1b24]/25 bg-[#f5efe6] px-4 py-3 text-xs">
+                    <div className="game-chip rounded-xl border border-[#9e1b24]/25 bg-[#f5efe6] px-4 py-3 text-xs">
                       <span className="font-semibold text-rouge block">
                         ♠ APK Android
                       </span>
@@ -699,9 +912,9 @@ export default function HomePage() {
                     <a
                       href={APK_DOWNLOAD_URL}
                       download="freya.apk"
-                      className="inline-flex items-center gap-2 rounded-full bg-[#9e1b24] text-white px-6 py-3 text-sm hover:bg-[#5c1322] transition-colors"
+                      className="game-button inline-flex items-center gap-2 rounded-full bg-[#9e1b24] text-white px-6 py-3 text-sm hover:bg-[#5c1322] transition-colors"
                     >
-                      Descargar APK <span aria-hidden="true">↓</span>
+                      Descargar APK <span aria-hidden="true" className="game-arrow">↓</span>
                     </a>
                     <span className="text-xs text-muted">
                       Escanea el QR para descargar el APK en tu móvil →
@@ -711,36 +924,8 @@ export default function HomePage() {
               </div>
 
               <div className="lg:col-span-5 flex justify-center lg:justify-end">
-                <Reveal
-                  direction="left"
-                  delay={200}
-                  className="w-full max-w-xs rounded-2xl bg-[#f5efe6] border border-ink/10 p-6 text-center space-y-4"
-                >
-                  <div className="flex items-center justify-between text-xs uppercase tracking-[0.14em] text-rouge font-medium">
-                    <span>♥ App Móvil</span>
-                    <span>APK v1.0</span>
-                  </div>
-
-                  <div className="mx-auto w-52 h-52 rounded-2xl bg-white p-3 shadow-inner flex items-center justify-center border border-ink/10">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={qrImageSrc}
-                      alt="Código QR para descargar el APK de Freya"
-                      width={200}
-                      height={200}
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-ink">
-                      Escanea para descargar
-                    </p>
-                    <p className="text-xs text-muted leading-relaxed">
-                      Descarga directamente el APK de Freya e instálalo en tu
-                      Android.
-                    </p>
-                  </div>
+                <Reveal direction="left" delay={200} className="w-full max-w-xs px-3">
+                  <QrPokerCard qrSrc={qrImageSrc} />
                 </Reveal>
               </div>
             </div>
